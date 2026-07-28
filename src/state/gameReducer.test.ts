@@ -21,11 +21,41 @@ describe('gameReducer placement phase', () => {
     expect(state.placedCount).toBe(1);
   });
 
-  it('rejects an illegal placement with a notice', () => {
-    let state = initialState('hard', 1);
-    state = gameReducer(state, { type: 'placeShip', origin: { row: 0, col: 9 } });
-    expect(state.placedCount).toBe(0);
-    expect(state.notice).toMatch(/does not fit/i);
+  it('slides a placement near the edge back onto the board', () => {
+    let state = gameReducer(initialState('hard', 1), {
+      type: 'placeShip',
+      origin: { row: 0, col: 9 },
+    });
+    expect(state.placedCount).toBe(1);
+    expect(state.playerBoard.ships[0]?.cells).toEqual([
+      { row: 0, col: 5 },
+      { row: 0, col: 6 },
+      { row: 0, col: 7 },
+      { row: 0, col: 8 },
+      { row: 0, col: 9 },
+    ]);
+
+    state = gameReducer(gameReducer(initialState('hard', 1), { type: 'rotate' }), {
+      type: 'placeShip',
+      origin: { row: 9, col: 0 },
+    });
+    expect(state.playerBoard.ships[0]?.cells).toEqual([
+      { row: 5, col: 0 },
+      { row: 6, col: 0 },
+      { row: 7, col: 0 },
+      { row: 8, col: 0 },
+      { row: 9, col: 0 },
+    ]);
+  });
+
+  it('rejects an overlapping placement with a notice', () => {
+    let state = gameReducer(initialState('hard', 1), {
+      type: 'placeShip',
+      origin: { row: 0, col: 0 },
+    });
+    state = gameReducer(state, { type: 'placeShip', origin: { row: 0, col: 0 } });
+    expect(state.placedCount).toBe(1);
+    expect(state.notice).toMatch(/overlaps/i);
   });
 
   it('rotates the active orientation', () => {

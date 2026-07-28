@@ -3,7 +3,7 @@ import { Board } from './components/Board';
 import { DifficultyPicker, GameOverBanner } from './components/Screens';
 import { ShipTray } from './components/ShipTray';
 import { ShotLog } from './components/ShotLog';
-import { canPlace, shipCells } from './game/board';
+import { canPlace, clampOrigin, shipCells } from './game/board';
 import { FLEET, type Coord } from './game/types';
 import { boardView } from './state/boardView';
 import { activeSpec, gameReducer, initialState } from './state/gameReducer';
@@ -41,11 +41,13 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, [state.phase, state.turn, state.log.length]);
 
+  const previewOrigin =
+    placing && hover && spec ? clampOrigin(hover, spec.length, state.orientation) : null;
   const preview =
-    placing && hover && spec ? shipCells(hover, spec.length, state.orientation) : [];
+    previewOrigin && spec ? shipCells(previewOrigin, spec.length, state.orientation) : [];
   const previewValid =
-    placing && hover && spec
-      ? canPlace(state.playerBoard.ships, hover, spec.length, state.orientation)
+    previewOrigin && spec
+      ? canPlace(state.playerBoard.ships, previewOrigin, spec.length, state.orientation)
       : true;
 
   const playerCells = boardView(state.playerBoard, {

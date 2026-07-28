@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   allCoords,
   canPlace,
+  clampOrigin,
   coordFromKey,
   coordKey,
   coordLabel,
@@ -49,6 +50,31 @@ describe('board geometry', () => {
       { row: 3, col: 2 },
       { row: 4, col: 2 },
     ]);
+  });
+});
+
+describe('clampOrigin', () => {
+  it('slides the origin back so the ship fits, on both axes', () => {
+    expect(clampOrigin({ row: 0, col: 9 }, 5, 'horizontal')).toEqual({ row: 0, col: 5 });
+    expect(clampOrigin({ row: 9, col: 0 }, 5, 'vertical')).toEqual({ row: 5, col: 0 });
+  });
+
+  it('leaves origins that already fit untouched, including the top and left edges', () => {
+    expect(clampOrigin({ row: 0, col: 0 }, 5, 'horizontal')).toEqual({ row: 0, col: 0 });
+    expect(clampOrigin({ row: 0, col: 0 }, 5, 'vertical')).toEqual({ row: 0, col: 0 });
+    expect(clampOrigin({ row: 4, col: 5 }, 5, 'horizontal')).toEqual({ row: 4, col: 5 });
+  });
+
+  it('never returns an origin that runs off the board', () => {
+    for (const spec of FLEET) {
+      for (const orientation of ['horizontal', 'vertical'] as const) {
+        for (const coord of allCoords()) {
+          expect(canPlace([], clampOrigin(coord, spec.length, orientation), spec.length, orientation)).toBe(
+            true,
+          );
+        }
+      }
+    }
   });
 });
 

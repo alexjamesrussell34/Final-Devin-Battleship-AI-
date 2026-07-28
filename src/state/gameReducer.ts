@@ -1,5 +1,5 @@
 import { createAI, nextShot, observe, type AIState } from '../game/ai';
-import { coordLabel } from '../game/board';
+import { clampOrigin, coordLabel } from '../game/board';
 import { applyShot, isFleetDestroyed } from '../game/engine';
 import { placeShip, randomFleet } from '../game/place';
 import { mulberry32, randomSeed } from '../game/rng';
@@ -93,8 +93,9 @@ export function gameReducer(state: GameState, action: Action): GameState {
     case 'placeShip': {
       const spec = activeSpec(state);
       if (!spec) return state;
-      const board = placeShip(state.playerBoard, spec, action.origin, state.orientation);
-      if (!board) return { ...state, notice: 'That placement does not fit.' };
+      const origin = clampOrigin(action.origin, spec.length, state.orientation);
+      const board = placeShip(state.playerBoard, spec, origin, state.orientation);
+      if (!board) return { ...state, notice: 'That placement overlaps another ship.' };
       return { ...state, playerBoard: board, placedCount: state.placedCount + 1, notice: null };
     }
 

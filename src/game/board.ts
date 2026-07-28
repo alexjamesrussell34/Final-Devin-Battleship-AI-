@@ -48,6 +48,19 @@ export function shipCells(origin: Coord, length: number, orientation: Orientatio
   );
 }
 
+/**
+ * Slides an origin back onto the board so a ship of `length` always fits. The
+ * hovered cell is the ship's top/left end, so without this only the bottom and
+ * right edges could overflow.
+ */
+export function clampOrigin(origin: Coord, length: number, orientation: Orientation): Coord {
+  const limit = BOARD_SIZE - length;
+  return {
+    row: orientation === 'vertical' ? Math.min(origin.row, limit) : origin.row,
+    col: orientation === 'horizontal' ? Math.min(origin.col, limit) : origin.col,
+  };
+}
+
 export function occupiedCells(ships: readonly Ship[]): Set<number> {
   const occupied = new Set<number>();
   for (const ship of ships) {
