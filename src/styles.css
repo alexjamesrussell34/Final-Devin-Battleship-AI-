@@ -62,6 +62,20 @@ h1 {
   letter-spacing: 0.06em;
 }
 
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.logo-art {
+  width: 112px;
+  height: 30px;
+  color: #9fd0e6;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.45));
+  flex: none;
+}
+
 .tagline,
 .hint {
   color: #a9c4dc;
@@ -186,6 +200,7 @@ kbd {
 }
 
 .grid {
+  position: relative;
   display: inline-flex;
   flex-direction: column;
   gap: var(--cell-gap);
@@ -254,9 +269,10 @@ kbd {
   border-color: var(--hit);
 }
 
+/* Darker than a fresh hit so the red wreck drawn on top of it stays legible. */
 .cell-sunk {
-  background: var(--sunk);
-  border-color: var(--sunk);
+  background: #74111b;
+  border-color: #74111b;
 }
 
 .cell-preview {
@@ -320,8 +336,43 @@ kbd {
   font-weight: 600;
 }
 
-.tray-pips {
-  letter-spacing: 2px;
+.tray-art {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.tray-ship {
+  height: 16px;
+  color: #9fd0e6;
+}
+
+.tray-item.placing .tray-ship {
+  color: #ffd166;
+}
+
+.tray-item.sunk .tray-ship {
+  color: var(--sunk);
+}
+
+/* Wreck art laid over the cells a sunk ship occupies. */
+.wreck {
+  position: absolute;
+  pointer-events: none;
+}
+
+/* Centred on the ship's footprint, then rotated for vertical ships: the art is
+   always drawn bow-right and is wider than the footprint when vertical. */
+.wreck-art {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  color: #ff5b5b;
+  filter: drop-shadow(0 0 3px rgba(0, 0, 0, 0.6));
+}
+
+.wreck-vertical .wreck-art {
+  transform: translate(-50%, -50%) rotate(90deg);
 }
 
 .tray-status {
@@ -368,6 +419,71 @@ kbd {
 .banner.lose {
   background: rgba(193, 18, 31, 0.15);
   border-color: var(--sunk);
+}
+
+.result-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  backdrop-filter: blur(3px);
+  animation: result-in 220ms ease-out;
+}
+
+.result-overlay.win {
+  background: radial-gradient(circle at 50% 35%, rgba(29, 122, 47, 0.92), rgba(3, 15, 28, 0.96));
+}
+
+.result-overlay.lose {
+  background: radial-gradient(circle at 50% 35%, rgba(140, 16, 28, 0.92), rgba(3, 15, 28, 0.96));
+}
+
+.result-card {
+  text-align: center;
+  max-width: 640px;
+}
+
+.result-art {
+  width: min(420px, 70vw);
+  height: 84px;
+  color: var(--pale);
+  filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.5));
+}
+
+.result-headline {
+  margin: 12px 0 4px;
+  font-size: clamp(2.2rem, 8vw, 4.5rem);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-shadow: 0 4px 18px rgba(0, 0, 0, 0.55);
+}
+
+.result-detail {
+  margin: 0 0 20px;
+  font-size: 1.1rem;
+  color: #e8f1f8;
+}
+
+.result-actions {
+  justify-content: center;
+}
+
+@keyframes result-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .result-overlay {
+    animation: none;
+  }
 }
 
 @media (max-width: 760px) {

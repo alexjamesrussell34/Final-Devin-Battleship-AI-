@@ -20,6 +20,12 @@ describe('App', () => {
     expect(within(grid).getByRole('gridcell', { name: /^B4, unknown$/ })).toBeDefined();
   });
 
+  it('draws the logo and a silhouette for every ship in the tray', () => {
+    const { container } = render(<App />);
+    expect(container.querySelectorAll('.logo-art')).toHaveLength(1);
+    expect(container.querySelectorAll('.tray-ship')).toHaveLength(5);
+  });
+
   it('marks the placement layout so a single board can size itself larger', () => {
     const { container } = render(<App />);
     const app = container.querySelector('main');

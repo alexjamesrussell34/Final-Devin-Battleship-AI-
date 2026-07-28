@@ -1,6 +1,8 @@
+import { useEffect, useRef } from 'react';
 import type { Difficulty } from '../game/types';
 import { DIFFICULTIES } from '../game/types';
 import type { Side } from '../state/gameReducer';
+import { ShipIcon } from './ShipArt';
 
 const DIFFICULTY_BLURB: Record<Difficulty, string> = {
   easy: 'Fires blindly at random cells.',
@@ -40,6 +42,15 @@ export function DifficultyPicker({ difficulty, disabled, onDifficulty }: Control
   );
 }
 
+export function Logo() {
+  return (
+    <div className="logo">
+      <ShipIcon name="Battleship" length={4} className="logo-art" />
+      <h1>Battleship AI</h1>
+    </div>
+  );
+}
+
 interface GameOverProps {
   readonly winner: Side;
   readonly playerShots: number;
@@ -68,5 +79,60 @@ export function GameOverBanner({
         Play again
       </button>
     </section>
+  );
+}
+
+interface ResultOverlayProps {
+  readonly winner: Side;
+  readonly playerShots: number;
+  readonly aiShots: number;
+  readonly onPlayAgain: () => void;
+  readonly onDismiss: () => void;
+}
+
+/** Full-screen result curtain; dismiss it to inspect the final boards. */
+export function ResultOverlay({
+  winner,
+  playerShots,
+  aiShots,
+  onPlayAgain,
+  onDismiss,
+}: ResultOverlayProps) {
+  const playAgain = useRef<HTMLButtonElement>(null);
+  const won = winner === 'player';
+
+  useEffect(() => {
+    playAgain.current?.focus();
+    const onKey = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') onDismiss();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onDismiss]);
+
+  return (
+    <div
+      className={`result-overlay ${won ? 'win' : 'lose'}`}
+      role="alertdialog"
+      aria-modal="true"
+      aria-label={won ? 'You are victorious' : 'You lost'}
+    >
+      <div className="result-card">
+        <ShipIcon name="Carrier" length={5} className="result-art" />
+        <p className="result-headline">{won ? 'You are Victorious!' : 'You Lost'}</p>
+        <p className="result-detail">
+          {won ? 'Enemy fleet destroyed in' : 'Your fleet was destroyed after'}{' '}
+          <strong>{won ? playerShots : aiShots}</strong> shots.
+        </p>
+        <div className="button-row result-actions">
+          <button type="button" className="primary" ref={playAgain} onClick={onPlayAgain}>
+            Play again
+          </button>
+          <button type="button" onClick={onDismiss}>
+            View the boards
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }

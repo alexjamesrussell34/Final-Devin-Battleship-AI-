@@ -1,9 +1,9 @@
 import { useEffect, useReducer, useState } from 'react';
 import { Board } from './components/Board';
-import { DifficultyPicker, GameOverBanner } from './components/Screens';
+import { DifficultyPicker, GameOverBanner, Logo, ResultOverlay } from './components/Screens';
 import { ShipTray } from './components/ShipTray';
 import { ShotLog } from './components/ShotLog';
-import { canPlace, clampOrigin, shipCells } from './game/board';
+import { canPlace, clampOrigin, isSunk, shipCells } from './game/board';
 import { FLEET, type Coord } from './game/types';
 import { boardView } from './state/boardView';
 import { activeSpec, gameReducer, initialState } from './state/gameReducer';
@@ -23,6 +23,7 @@ export default function App() {
     initialState('hard', seedFromUrl()),
   );
   const [hover, setHover] = useState<Coord | null>(null);
+  const [resultSeen, setResultSeen] = useState(false);
 
   const spec = activeSpec(state);
   const placing = state.phase === 'placement';
@@ -34,6 +35,10 @@ export default function App() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
+
+  useEffect(() => {
+    if (state.phase !== 'gameOver') setResultSeen(false);
+  }, [state.phase]);
 
   useEffect(() => {
     if (state.phase !== 'playing' || state.turn !== 'ai') return;
@@ -58,11 +63,13 @@ export default function App() {
   const enemyCells = boardView(state.enemyBoard, {
     hideShips: state.phase !== 'gameOver',
   });
+  const playerWrecks = state.playerBoard.ships.filter(isSunk);
+  const enemyWrecks = state.enemyBoard.ships.filter(isSunk);
 
   return (
     <main className={placing ? 'app app-placement' : 'app'}>
       <header>
-        <h1>Battleship AI</h1>
+        <Logo />
         <p className="tagline">
           Sink the fleet before the AI sinks yours. Ships may touch; 10×10 board; 5 ships.
         </p>
@@ -134,6 +141,7 @@ export default function App() {
             title="Your fleet"
             cells={playerCells}
             interactive={placing}
+            sunkShips={playerWrecks}
             onCell={(origin) => dispatch({ type: 'placeShip', origin })}
             onHover={setHover}
           />
@@ -150,6 +158,7 @@ export default function App() {
               title="Enemy waters"
               cells={enemyCells}
               interactive={state.phase === 'playing' && state.turn === 'player'}
+              sunkShips={enemyWrecks}
               onCell={(coord) => dispatch({ type: 'playerShot', coord })}
             />
             <ShipTray title="Enemy ships" board={state.enemyBoard} />
@@ -158,6 +167,16 @@ export default function App() {
 
         {state.phase !== 'placement' && <ShotLog entries={state.log} />}
       </div>
+
+      {state.phase === 'gameOver' && state.winner && !resultSeen && (
+        <ResultOverlay
+          winner={state.winner}
+          playerShots={state.enemyBoard.shots.length}
+          aiShots={state.playerBoard.shots.length}
+          onPlayAgain={() => dispatch({ type: 'newGame' })}
+          onDismiss={() => setResultSeen(true)}
+        />
+      )}
     </main>
   );
 }
