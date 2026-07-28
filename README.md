@@ -66,9 +66,10 @@ Reproduce with `npm run bench -- --games 1000`.
 
 ## Determinism
 
-All randomness flows through one seeded PRNG (`mulberry32`). The seed is editable
-on the placement screen and shown on the game-over banner, so a game can be
-replayed exactly: same seed + same human shots ⇒ same enemy layout and same AI shots.
+All randomness flows through one seeded PRNG (`mulberry32`), and `AIState` carries
+its seed so `gameReducer` stays pure. Each game picks a random seed and shows it on
+the game-over banner; reopening the app with `?seed=<n>` replays that game exactly
+— same enemy layout and same AI shots for the same human shots.
 
 ## Layout
 

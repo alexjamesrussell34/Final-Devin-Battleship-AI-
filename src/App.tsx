@@ -10,8 +10,18 @@ import { activeSpec, gameReducer, initialState } from './state/gameReducer';
 
 const AI_DELAY_MS = 550;
 
+/** `?seed=123` replays a specific game; otherwise each game picks its own seed. */
+function seedFromUrl(): number | undefined {
+  const raw = new URLSearchParams(window.location.search).get('seed');
+  if (raw === null) return undefined;
+  const value = Number(raw);
+  return Number.isFinite(value) ? value >>> 0 : undefined;
+}
+
 export default function App() {
-  const [state, dispatch] = useReducer(gameReducer, undefined, () => initialState());
+  const [state, dispatch] = useReducer(gameReducer, undefined, () =>
+    initialState('hard', seedFromUrl()),
+  );
   const [hover, setHover] = useState<Coord | null>(null);
 
   const spec = activeSpec(state);
@@ -62,10 +72,8 @@ export default function App() {
         <>
           <DifficultyPicker
             difficulty={state.difficulty}
-            seed={state.seed}
             disabled={false}
             onDifficulty={(difficulty) => dispatch({ type: 'setDifficulty', difficulty })}
-            onSeed={(seed) => dispatch({ type: 'setSeed', seed })}
           />
           <section className="placement-actions">
             <p>

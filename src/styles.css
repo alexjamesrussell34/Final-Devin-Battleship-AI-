@@ -95,22 +95,6 @@ legend {
   border-color: var(--pale);
 }
 
-.seed-field {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  font-size: 0.85rem;
-}
-
-.seed-field input {
-  width: 160px;
-  padding: 6px 8px;
-  border-radius: 6px;
-  border: 1px solid #2b5480;
-  background: #0d2a4a;
-  color: var(--pale);
-}
-
 .button-row {
   display: flex;
   gap: 8px;

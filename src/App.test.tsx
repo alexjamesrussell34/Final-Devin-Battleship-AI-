@@ -10,6 +10,7 @@ describe('App', () => {
     expect(screen.getByRole('radio', { name: /medium/i })).toBeDefined();
     expect(screen.getByRole('radio', { name: /easy/i })).toBeDefined();
     expect(screen.getByRole('button', { name: /start game/i }).getAttribute('disabled')).not.toBeNull();
+    expect(screen.queryByLabelText(/seed/i)).toBeNull();
   });
 
   it('labels every cell of the player grid', () => {

@@ -10,19 +10,11 @@ const DIFFICULTY_BLURB: Record<Difficulty, string> = {
 
 interface ControlsProps {
   readonly difficulty: Difficulty;
-  readonly seed: number;
   readonly disabled: boolean;
   readonly onDifficulty: (difficulty: Difficulty) => void;
-  readonly onSeed: (seed: number) => void;
 }
 
-export function DifficultyPicker({
-  difficulty,
-  seed,
-  disabled,
-  onDifficulty,
-  onSeed,
-}: ControlsProps) {
+export function DifficultyPicker({ difficulty, disabled, onDifficulty }: ControlsProps) {
   return (
     <section className="controls">
       <fieldset>
@@ -44,15 +36,6 @@ export function DifficultyPicker({
         </div>
         <p className="hint">{DIFFICULTY_BLURB[difficulty]}</p>
       </fieldset>
-      <label className="seed-field">
-        Seed
-        <input
-          type="number"
-          value={seed}
-          disabled={disabled}
-          onChange={(event) => onSeed(Number(event.target.value) >>> 0)}
-        />
-      </label>
     </section>
   );
 }
