@@ -6,7 +6,7 @@
   --hit: #ff8c42;
   --sunk: #c1121f;
   --miss: #7d97ad;
-  --ship: #43606b;
+  --ship: #4a7f92;
   --ok: #4caf50;
   color-scheme: dark;
 }
@@ -102,6 +102,10 @@ legend {
 }
 
 button {
+  appearance: none;
+  -webkit-appearance: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
   font: inherit;
   padding: 8px 14px;
   border-radius: 6px;
@@ -185,7 +189,10 @@ kbd {
   border-radius: 3px;
   border: 1px solid #22496f;
   background: var(--deep);
+  background-clip: border-box;
 }
+
+/* Filled cells repeat the fill on their border so each box reads as one solid block. */
 
 .cell[aria-disabled='true'] {
   cursor: default;
@@ -198,11 +205,12 @@ kbd {
 
 .cell-ship {
   background: var(--ship);
-  border-color: #5d7f8c;
+  border-color: var(--ship);
 }
 
 .cell-miss {
   background: var(--miss);
+  border-color: var(--miss);
   position: relative;
 }
 
@@ -216,18 +224,22 @@ kbd {
 
 .cell-hit {
   background: var(--hit);
+  border-color: var(--hit);
 }
 
 .cell-sunk {
   background: var(--sunk);
+  border-color: var(--sunk);
 }
 
 .cell-preview {
   background: var(--ok);
+  border-color: var(--ok);
 }
 
 .cell-invalid {
   background: var(--sunk);
+  border-color: var(--sunk);
 }
 
 .cell:focus-visible {
