@@ -127,7 +127,7 @@ button {
   cursor: pointer;
 }
 
-button:hover:not(:disabled) {
+button:hover:not(:disabled):not(.cell) {
   background: var(--water);
 }
 
@@ -203,12 +203,12 @@ kbd {
   background: var(--deep);
 }
 
-.cell:disabled {
+.cell[aria-disabled='true'] {
   cursor: default;
   opacity: 1;
 }
 
-.cell-empty:hover:not(:disabled) {
+.cell-empty:hover:not([aria-disabled='true']) {
   background: var(--water);
 }
 

@@ -68,6 +68,16 @@ describe('gameReducer play phase', () => {
     expect(state.log[1]?.text).toMatch(/^AI → [A-J]\d+: (miss|hit|sunk .+)$/);
   });
 
+  it('is pure, so a double-invoked aiShot (React StrictMode) yields the same shot', () => {
+    let state = started();
+    state = gameReducer(state, { type: 'playerShot', coord: { row: 0, col: 0 } });
+    const first = gameReducer(state, { type: 'aiShot' });
+    const second = gameReducer(state, { type: 'aiShot' });
+    expect(second.playerBoard.shots).toEqual(first.playerBoard.shots);
+    expect(second.log).toEqual(first.log);
+    expect(state.ai.tried.size).toBe(0);
+  });
+
   it('ignores a repeated player shot and warns', () => {
     let state = started();
     state = gameReducer(state, { type: 'playerShot', coord: { row: 3, col: 3 } });

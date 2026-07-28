@@ -1,34 +1,38 @@
 import { allCoords, coordKey, inBounds, neighbours, sameCoord } from './board';
-import { mulberry32, type Rng } from './rng';
-import {
-  BOARD_SIZE,
-  FLEET,
-  type Coord,
-  type Difficulty,
-  type ShotResult,
-} from './types';
+import { pickFrom } from './rng';
+import { FLEET, type Coord, type Difficulty, type ShotResult } from './types';
 
 export type Axis = 'horizontal' | 'vertical';
 
+/**
+ * The AI's knowledge of the enemy board. Fully immutable, including the PRNG
+ * seed, so `nextShot`/`observe` are pure and safe to call from a reducer that
+ * React may invoke more than once per dispatch.
+ */
 export interface AIState {
   readonly level: Difficulty;
-  readonly rng: Rng;
+  readonly seed: number;
   /** Every cell the AI has fired at. */
-  readonly tried: Set<number>;
+  readonly tried: ReadonlySet<number>;
   /** Cells known to be empty water (misses). */
-  readonly misses: Set<number>;
+  readonly misses: ReadonlySet<number>;
   /** Cells known to belong to a ship that has already been sunk. */
-  readonly resolved: Set<number>;
-  /** Hits that are not yet attributed to a sunk ship — the target-mode workset. */
-  hits: Coord[];
+  readonly resolved: ReadonlySet<number>;
+  /** Hits not yet attributed to a sunk ship — the target-mode workset. */
+  readonly hits: readonly Coord[];
   /** Lengths of enemy ships that are still afloat. */
-  remaining: number[];
+  readonly remaining: readonly number[];
+}
+
+export interface AIShot {
+  readonly coord: Coord;
+  readonly state: AIState;
 }
 
 export function createAI(level: Difficulty, seed: number): AIState {
   return {
     level,
-    rng: mulberry32(seed),
+    seed: seed >>> 0,
     tried: new Set(),
     misses: new Set(),
     resolved: new Set(),
@@ -117,19 +121,25 @@ export function placementCount(state: AIState, coord: Coord): number {
   return count;
 }
 
-function bestByPlacement(state: AIState, candidates: readonly Coord[]): Coord {
-  let best: Coord[] = [];
-  let bestScore = -1;
-  for (const coord of candidates) {
-    const score = placementCount(state, coord);
-    if (score > bestScore) {
-      bestScore = score;
-      best = [coord];
-    } else if (score === bestScore) {
-      best.push(coord);
+function choose(state: AIState, candidates: readonly Coord[], weighted: boolean): AIShot {
+  let pool = candidates;
+  if (weighted) {
+    let bestScore = -1;
+    const best: Coord[] = [];
+    for (const coord of candidates) {
+      const score = placementCount(state, coord);
+      if (score > bestScore) {
+        bestScore = score;
+        best.length = 0;
+        best.push(coord);
+      } else if (score === bestScore) {
+        best.push(coord);
+      }
     }
+    pool = best;
   }
-  return state.rng.pick(best);
+  const picked = pickFrom(state.seed, pool);
+  return { coord: picked.value, state: { ...state, seed: picked.seed } };
 }
 
 function huntCandidates(state: AIState): Coord[] {
@@ -141,55 +151,59 @@ function huntCandidates(state: AIState): Coord[] {
   return parity.length > 0 ? parity : open;
 }
 
-/** Chooses the next shot. Throws only if the board is fully explored. */
-export function nextShot(state: AIState): Coord {
+/** Chooses the next shot and returns the AI state with its PRNG advanced. */
+export function nextShot(state: AIState): AIShot {
   if (state.level !== 'easy') {
     const targets = targetCandidates(state);
-    if (targets.length > 0) {
-      return state.level === 'hard' ? bestByPlacement(state, targets) : state.rng.pick(targets);
-    }
+    if (targets.length > 0) return choose(state, targets, state.level === 'hard');
   }
   const candidates = huntCandidates(state);
   if (candidates.length === 0) throw new Error('no cells left to shoot');
-  return state.level === 'hard' ? bestByPlacement(state, candidates) : state.rng.pick(candidates);
+  return choose(state, candidates, state.level === 'hard');
 }
 
-/** Removes the cells of a just-sunk ship from the unresolved hit workset. */
-function resolveSunkShip(state: AIState, coord: Coord, length: number): void {
-  const workset = [...state.hits, coord];
-  let cells: Coord[] = [coord];
+/** Cells of a just-sunk ship, inferred from the run through the killing shot. */
+function sunkShipCells(hits: readonly Coord[], coord: Coord, length: number): Coord[] {
+  const workset = [...hits, coord];
   for (const axis of ['horizontal', 'vertical'] as const) {
     const run = contiguousRun(workset, coord, axis);
-    if (run.length >= length) {
-      const start = Math.max(0, run.findIndex((cell) => sameCoord(cell, coord)) - (length - 1));
-      cells = run.slice(start, start + length);
-      if (cells.some((cell) => sameCoord(cell, coord))) break;
-    }
+    if (run.length < length) continue;
+    const start = Math.max(0, run.findIndex((cell) => sameCoord(cell, coord)) - (length - 1));
+    const cells = run.slice(start, start + length);
+    if (cells.some((cell) => sameCoord(cell, coord))) return cells;
   }
-  for (const cell of cells) state.resolved.add(coordKey(cell));
-  state.hits = state.hits.filter((hit) => !cells.some((cell) => sameCoord(cell, hit)));
+  return [coord];
 }
 
-/** Feeds the result of the AI's own shot back into its state. */
-export function observe(state: AIState, result: ShotResult): void {
-  state.tried.add(coordKey(result.coord));
+/** Folds the result of the AI's own shot into a new AI state. */
+export function observe(state: AIState, result: ShotResult): AIState {
+  const tried = new Set(state.tried).add(coordKey(result.coord));
 
   switch (result.outcome) {
     case 'miss':
-      state.misses.add(coordKey(result.coord));
-      return;
+      return { ...state, tried, misses: new Set(state.misses).add(coordKey(result.coord)) };
+
     case 'hit':
-      state.hits.push(result.coord);
-      return;
+      return { ...state, tried, hits: [...state.hits, result.coord] };
+
     case 'sunk': {
       const length = FLEET.find((ship) => ship.name === result.sunkShip)?.length ?? 1;
-      const index = state.remaining.indexOf(length);
-      if (index >= 0) state.remaining.splice(index, 1);
-      if (state.remaining.length === 0) state.remaining = [1];
-      resolveSunkShip(state, result.coord, length);
-      return;
+      const remaining = [...state.remaining];
+      const index = remaining.indexOf(length);
+      if (index >= 0) remaining.splice(index, 1);
+
+      const cells = sunkShipCells(state.hits, result.coord, length);
+      const resolved = new Set(state.resolved);
+      for (const cell of cells) resolved.add(coordKey(cell));
+
+      return {
+        ...state,
+        tried,
+        resolved,
+        hits: state.hits.filter((hit) => !cells.some((cell) => sameCoord(cell, hit))),
+        // Keep a nominal length so parity hunting still has a spacing to use.
+        remaining: remaining.length > 0 ? remaining : [1],
+      };
     }
   }
 }
-
-export const BOARD_CELLS = BOARD_SIZE * BOARD_SIZE;

@@ -137,15 +137,16 @@ export function gameReducer(state: GameState, action: Action): GameState {
 
     case 'aiShot': {
       if (state.phase !== 'playing' || state.turn !== 'ai') return state;
-      const applied = applyShot(state.playerBoard, nextShot(state.ai));
+      const shot = nextShot(state.ai);
+      const applied = applyShot(state.playerBoard, shot.coord);
       if (!applied) return state;
-      observe(state.ai, applied.result);
+      const ai = observe(shot.state, applied.result);
       const playerBoard = applied.board;
       const log = [...state.log, describe('ai', applied.result)];
       if (isFleetDestroyed(playerBoard)) {
-        return { ...state, playerBoard, log, phase: 'gameOver', winner: 'ai', notice: null };
+        return { ...state, ai, playerBoard, log, phase: 'gameOver', winner: 'ai', notice: null };
       }
-      return { ...state, playerBoard, log, turn: 'player', notice: null };
+      return { ...state, ai, playerBoard, log, turn: 'player', notice: null };
     }
 
     case 'newGame':

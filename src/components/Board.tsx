@@ -35,7 +35,7 @@ export function Board({ title, cells, interactive, onCell, onHover }: BoardProps
     }
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
-      onCell?.(coord);
+      if (interactive) onCell?.(coord);
     }
   };
 
@@ -64,12 +64,14 @@ export function Board({ title, cells, interactive, onCell, onHover }: BoardProps
                 role="gridcell"
                 className={`cell cell-${cell.view}`}
                 aria-label={cell.label}
-                disabled={!interactive}
+                // Kept focusable rather than disabled so keyboard players do not
+                // lose focus while the AI takes its turn.
+                aria-disabled={!interactive}
                 tabIndex={
                   cell.coord.row === focus.row && cell.coord.col === focus.col ? 0 : -1
                 }
                 onFocus={() => setFocus(cell.coord)}
-                onClick={() => onCell?.(cell.coord)}
+                onClick={() => interactive && onCell?.(cell.coord)}
                 onMouseEnter={() => onHover?.(cell.coord)}
                 onKeyDown={(event) => move(event, cell.coord)}
               />

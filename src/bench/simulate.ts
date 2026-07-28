@@ -16,13 +16,14 @@ export interface BenchResult {
 
 export function simulateGame(level: Difficulty, seed: number): number {
   let board: Board = randomBoard(mulberry32(seed * 7919 + 13));
-  const ai = createAI(level, seed);
+  let ai = createAI(level, seed);
   let shots = 0;
   while (!isFleetDestroyed(board) && shots < 100) {
-    const applied = applyShot(board, nextShot(ai));
+    const shot = nextShot(ai);
+    const applied = applyShot(board, shot.coord);
     if (!applied) throw new Error('AI repeated a shot');
     board = applied.board;
-    observe(ai, applied.result);
+    ai = observe(shot.state, applied.result);
     shots += 1;
   }
   if (!isFleetDestroyed(board)) throw new Error('AI failed to clear the board in 100 shots');
