@@ -69,8 +69,8 @@ h1 {
 }
 
 .logo-art {
-  width: 112px;
-  height: 30px;
+  width: 132px;
+  height: 36px;
   color: #9fd0e6;
   filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.45));
   flex: none;
@@ -342,7 +342,7 @@ kbd {
 }
 
 .tray-ship {
-  height: 16px;
+  height: 26px;
   color: #9fd0e6;
 }
 

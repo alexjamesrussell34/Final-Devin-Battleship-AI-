@@ -1,6 +1,6 @@
 import { isSunk } from '../game/board';
 import { FLEET, type Board } from '../game/types';
-import { ShipIcon } from './ShipArt';
+import { ShipProfile } from './ShipArt';
 
 interface ShipTrayProps {
   readonly title: string;
@@ -25,11 +25,11 @@ export function ShipTray({ title, board, placingIndex = null }: ShipTrayProps) {
             >
               <span className="tray-name">{spec.name}</span>
               <span className="tray-art" aria-hidden="true">
-                <ShipIcon
+                <ShipProfile
                   name={spec.name}
                   length={spec.length}
                   className="tray-ship"
-                  style={{ width: `${spec.length * 14}px` }}
+                  style={{ width: `${spec.length * 17}px` }}
                 />
               </span>
               <span className="tray-status">

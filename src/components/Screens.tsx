@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import type { Difficulty } from '../game/types';
 import { DIFFICULTIES } from '../game/types';
 import type { Side } from '../state/gameReducer';
-import { ShipIcon } from './ShipArt';
+import { ShipProfile } from './ShipArt';
 
 const DIFFICULTY_BLURB: Record<Difficulty, string> = {
   easy: 'Fires blindly at random cells.',
@@ -45,7 +45,7 @@ export function DifficultyPicker({ difficulty, disabled, onDifficulty }: Control
 export function Logo() {
   return (
     <div className="logo">
-      <ShipIcon name="Battleship" length={4} className="logo-art" />
+      <ShipProfile name="Battleship" length={4} className="logo-art" />
       <h1>Battleship AI</h1>
     </div>
   );
@@ -118,7 +118,7 @@ export function ResultOverlay({
       aria-label={won ? 'You are victorious' : 'You lost'}
     >
       <div className="result-card">
-        <ShipIcon name="Carrier" length={5} className="result-art" />
+        <ShipProfile name="Carrier" length={5} className="result-art" />
         <p className="result-headline">{won ? 'You are Victorious!' : 'You Lost'}</p>
         <p className="result-detail">
           {won ? 'Enemy fleet destroyed in' : 'Your fleet was destroyed after'}{' '}
