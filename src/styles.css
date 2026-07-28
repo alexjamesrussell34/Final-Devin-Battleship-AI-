@@ -1,0 +1,503 @@
+:root {
+  --navy: #0b2545;
+  --deep: #13315c;
+  --water: #1b4b7d;
+  --pale: #e8f1f8;
+  --hit: #ff8c42;
+  --sunk: #c1121f;
+  --miss: #7d97ad;
+  --ship: #4a7f92;
+  --ok: #4caf50;
+  --cell-gap: 2px;
+  color-scheme: dark;
+}
+
+/*
+ * Cell size is viewport-driven so a board fills the space it is given. A board is
+ * 11 columns wide (row-label gutter + 10 cells); each budget subtracts the page
+ * padding plus whatever the board shares its row with, and the vh term keeps the
+ * board itself on screen. The default assumes one board per row, which is what
+ * phones, small tablets and the placement screen get; only wide viewports put two
+ * boards and the shot log on the same row, and there the floor is the old fixed
+ * 30px so no layout is ever worse than before.
+ */
+.app {
+  --cell: clamp(20px, min(calc((100vw - 60px) / 11), calc((100vh - 260px) / 11)), 44px);
+}
+
+@media (min-width: 761px) {
+  .app {
+    --cell: clamp(30px, min(calc((min(100vw, 1400px) - 64px) / 11), calc((100vh - 300px) / 11)), 52px);
+  }
+}
+
+@media (min-width: 1100px) {
+  /* Wide enough for both boards and the shot log side by side. */
+  .app:not(.app-placement) {
+    --cell: clamp(30px, min(calc((min(100vw, 1400px) - 404px) / 22), calc((100vh - 420px) / 11)), 48px);
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  background: radial-gradient(circle at 20% 0%, #14375f 0%, var(--navy) 55%, #061527 100%);
+  color: var(--pale);
+  min-height: 100vh;
+}
+
+.app {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 24px 16px 48px;
+}
+
+h1 {
+  margin: 0;
+  font-size: 2rem;
+  letter-spacing: 0.06em;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.logo-art {
+  width: 132px;
+  height: 36px;
+  color: #9fd0e6;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.45));
+  flex: none;
+}
+
+.tagline,
+.hint {
+  color: #a9c4dc;
+  font-size: 0.9rem;
+}
+
+.notice {
+  background: #6b2737;
+  border-left: 4px solid var(--sunk);
+  padding: 8px 12px;
+  border-radius: 4px;
+}
+
+.turn {
+  font-weight: 600;
+  font-size: 1.05rem;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  align-items: flex-start;
+  margin: 12px 0;
+}
+
+fieldset {
+  border: 1px solid #2b5480;
+  border-radius: 8px;
+  padding: 8px 14px 12px;
+}
+
+legend {
+  padding: 0 6px;
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.difficulty-options {
+  display: flex;
+  gap: 8px;
+}
+
+.difficulty-options label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid #2b5480;
+  border-radius: 999px;
+  cursor: pointer;
+  text-transform: capitalize;
+}
+
+.difficulty-options label.selected {
+  background: var(--water);
+  border-color: var(--pale);
+}
+
+.button-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+button {
+  appearance: none;
+  -webkit-appearance: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  font: inherit;
+  padding: 8px 14px;
+  border-radius: 6px;
+  border: 1px solid #2b5480;
+  background: #12395f;
+  color: var(--pale);
+  cursor: pointer;
+}
+
+button:hover:not(:disabled):not(.cell) {
+  background: var(--water);
+}
+
+button.primary {
+  background: var(--ok);
+  border-color: #2e7d32;
+  font-weight: 600;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+kbd {
+  background: #0d2a4a;
+  border: 1px solid #2b5480;
+  border-radius: 4px;
+  padding: 1px 5px;
+  font-size: 0.85em;
+}
+
+.boards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  margin-top: 20px;
+  align-items: flex-start;
+}
+
+.board-column {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.board-panel h2 {
+  margin: 0 0 8px;
+  font-size: 1.05rem;
+  letter-spacing: 0.05em;
+}
+
+.grid {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  gap: var(--cell-gap);
+  background: #0a1f38;
+  padding: 6px;
+  border-radius: 8px;
+}
+
+.grid-row {
+  display: flex;
+  gap: var(--cell-gap);
+}
+
+.grid-label,
+.grid-corner {
+  width: var(--cell);
+  height: var(--cell);
+  display: grid;
+  place-items: center;
+  font-size: max(0.55rem, calc(var(--cell) * 0.4));
+  color: #8fb2d0;
+}
+
+.cell {
+  width: var(--cell);
+  height: var(--cell);
+  padding: 0;
+  border-radius: max(2px, calc(var(--cell) * 0.1));
+  border: 1px solid #22496f;
+  background: var(--deep);
+  background-clip: border-box;
+}
+
+/* Filled cells repeat the fill on their border so each box reads as one solid block. */
+
+.cell[aria-disabled='true'] {
+  cursor: default;
+  opacity: 1;
+}
+
+.cell-empty:hover:not([aria-disabled='true']) {
+  background: var(--water);
+}
+
+.cell-ship {
+  background: var(--ship);
+  border-color: var(--ship);
+}
+
+.cell-miss {
+  background: var(--miss);
+  border-color: var(--miss);
+  position: relative;
+}
+
+.cell-miss::after {
+  content: '';
+  position: absolute;
+  inset: 40%;
+  border-radius: 50%;
+  background: #0a1f38;
+}
+
+.cell-hit {
+  background: var(--hit);
+  border-color: var(--hit);
+}
+
+/* Darker than a fresh hit so the red wreck drawn on top of it stays legible. */
+.cell-sunk {
+  background: #74111b;
+  border-color: #74111b;
+}
+
+.cell-preview {
+  background: var(--ok);
+  border-color: var(--ok);
+}
+
+.cell-invalid {
+  background: var(--sunk);
+  border-color: var(--sunk);
+}
+
+.cell:focus-visible {
+  outline: 2px solid #ffd166;
+  outline-offset: 1px;
+}
+
+.tray,
+.log {
+  background: rgba(10, 31, 56, 0.75);
+  border: 1px solid #22496f;
+  border-radius: 8px;
+  padding: 10px 14px;
+  min-width: 240px;
+}
+
+.tray h3,
+.log h3 {
+  margin: 0 0 8px;
+  font-size: 0.9rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #a9c4dc;
+}
+
+.tray ul,
+.log ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.tray-item {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 10px;
+  font-size: 0.85rem;
+  align-items: center;
+}
+
+.tray-item.sunk {
+  color: #ff8a8a;
+  text-decoration: line-through;
+}
+
+.tray-item.placing {
+  color: #ffd166;
+  font-weight: 600;
+}
+
+.tray-art {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.tray-ship {
+  height: 26px;
+  color: #9fd0e6;
+}
+
+.tray-item.placing .tray-ship {
+  color: #ffd166;
+}
+
+.tray-item.sunk .tray-ship {
+  color: var(--sunk);
+}
+
+/* Wreck art laid over the cells a sunk ship occupies. */
+.wreck {
+  position: absolute;
+  pointer-events: none;
+}
+
+/* Centred on the ship's footprint, then rotated for vertical ships: the art is
+   always drawn bow-right and is wider than the footprint when vertical. */
+.wreck-art {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  color: #ff5b5b;
+  filter: drop-shadow(0 0 3px rgba(0, 0, 0, 0.6));
+}
+
+.wreck-vertical .wreck-art {
+  transform: translate(-50%, -50%) rotate(90deg);
+}
+
+.tray-status {
+  color: #8fb2d0;
+  font-size: 0.75rem;
+}
+
+.log {
+  max-height: 420px;
+  overflow-y: auto;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.85rem;
+}
+
+.log-player {
+  color: #9fe7a5;
+}
+
+.log-ai {
+  color: #ffb3a7;
+}
+
+.log-empty {
+  color: #8fb2d0;
+  font-size: 0.85rem;
+}
+
+.banner {
+  border-radius: 10px;
+  padding: 14px 18px;
+  margin: 12px 0;
+  border: 1px solid;
+}
+
+.banner h2 {
+  margin: 0 0 6px;
+}
+
+.banner.win {
+  background: rgba(76, 175, 80, 0.15);
+  border-color: var(--ok);
+}
+
+.banner.lose {
+  background: rgba(193, 18, 31, 0.15);
+  border-color: var(--sunk);
+}
+
+.result-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  backdrop-filter: blur(3px);
+  animation: result-in 220ms ease-out;
+}
+
+.result-overlay.win {
+  background: radial-gradient(circle at 50% 35%, rgba(29, 122, 47, 0.92), rgba(3, 15, 28, 0.96));
+}
+
+.result-overlay.lose {
+  background: radial-gradient(circle at 50% 35%, rgba(140, 16, 28, 0.92), rgba(3, 15, 28, 0.96));
+}
+
+.result-card {
+  text-align: center;
+  max-width: 640px;
+}
+
+.result-art {
+  width: min(420px, 70vw);
+  height: 84px;
+  color: var(--pale);
+  filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.5));
+}
+
+.result-headline {
+  margin: 12px 0 4px;
+  font-size: clamp(2.2rem, 8vw, 4.5rem);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-shadow: 0 4px 18px rgba(0, 0, 0, 0.55);
+}
+
+.result-detail {
+  margin: 0 0 20px;
+  font-size: 1.1rem;
+  color: #e8f1f8;
+}
+
+.result-actions {
+  justify-content: center;
+}
+
+@keyframes result-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .result-overlay {
+    animation: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .app {
+    padding: 16px 12px 32px;
+  }
+
+  .boards {
+    gap: 16px;
+  }
+
+  .tray,
+  .log {
+    min-width: 0;
+    width: 100%;
+  }
+}
