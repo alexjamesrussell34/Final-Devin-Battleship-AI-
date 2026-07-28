@@ -8,7 +8,31 @@
   --miss: #7d97ad;
   --ship: #4a7f92;
   --ok: #4caf50;
+  --cell-gap: 2px;
   color-scheme: dark;
+}
+
+/*
+ * Cell size is viewport-driven so a board fills the space it is given. A board is
+ * 11 columns wide (row-label gutter + 10 cells); each budget subtracts the page
+ * padding plus whatever the board shares its row with, and the vh term keeps a
+ * whole board on screen without scrolling. Narrow screens stack, so a board gets
+ * the full width.
+ */
+.app {
+  --cell: clamp(18px, min(calc((100vw - 60px) / 11), calc((100vh - 360px) / 11)), 44px);
+}
+
+@media (min-width: 761px) {
+  /* Playing: two boards plus the shot log share one row inside the 1400px page. */
+  .app {
+    --cell: clamp(22px, min(calc((min(100vw, 1400px) - 404px) / 22), calc((100vh - 420px) / 11)), 48px);
+  }
+
+  /* Placement: one board, so it can use the whole row. */
+  .app-placement {
+    --cell: clamp(24px, min(calc((min(100vw, 1400px) - 64px) / 11), calc((100vh - 600px) / 11)), 56px);
+  }
 }
 
 * {
@@ -24,7 +48,7 @@ body {
 }
 
 .app {
-  max-width: 1180px;
+  max-width: 1400px;
   margin: 0 auto;
   padding: 24px 16px 48px;
 }
@@ -161,7 +185,7 @@ kbd {
 .grid {
   display: inline-flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--cell-gap);
   background: #0a1f38;
   padding: 6px;
   border-radius: 8px;
@@ -169,24 +193,24 @@ kbd {
 
 .grid-row {
   display: flex;
-  gap: 2px;
+  gap: var(--cell-gap);
 }
 
 .grid-label,
 .grid-corner {
-  width: 30px;
-  height: 30px;
+  width: var(--cell);
+  height: var(--cell);
   display: grid;
   place-items: center;
-  font-size: 0.75rem;
+  font-size: max(0.55rem, calc(var(--cell) * 0.4));
   color: #8fb2d0;
 }
 
 .cell {
-  width: 30px;
-  height: 30px;
+  width: var(--cell);
+  height: var(--cell);
   padding: 0;
-  border-radius: 3px;
+  border-radius: max(2px, calc(var(--cell) * 0.1));
   border: 1px solid #22496f;
   background: var(--deep);
   background-clip: border-box;
@@ -344,14 +368,17 @@ kbd {
 }
 
 @media (max-width: 760px) {
-  .cell,
-  .grid-label,
-  .grid-corner {
-    width: 26px;
-    height: 26px;
+  .app {
+    padding: 16px 12px 32px;
   }
 
   .boards {
     gap: 16px;
+  }
+
+  .tray,
+  .log {
+    min-width: 0;
+    width: 100%;
   }
 }

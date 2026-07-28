@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import App from './App';
 
@@ -18,5 +18,15 @@ describe('App', () => {
     const grid = screen.getByRole('grid', { name: 'Your fleet' });
     expect(within(grid).getAllByRole('gridcell')).toHaveLength(100);
     expect(within(grid).getByRole('gridcell', { name: /^B4, unknown$/ })).toBeDefined();
+  });
+
+  it('marks the placement layout so a single board can size itself larger', () => {
+    const { container } = render(<App />);
+    const app = container.querySelector('main');
+    expect(app?.className).toContain('app-placement');
+
+    fireEvent.click(screen.getByRole('button', { name: /random/i }));
+    fireEvent.click(screen.getByRole('button', { name: /start game/i }));
+    expect(app?.className).not.toContain('app-placement');
   });
 });

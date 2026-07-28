@@ -60,7 +60,7 @@ export default function App() {
   });
 
   return (
-    <main className="app">
+    <main className={placing ? 'app app-placement' : 'app'}>
       <header>
         <h1>Battleship AI</h1>
         <p className="tagline">
