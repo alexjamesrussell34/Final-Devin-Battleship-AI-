@@ -15,23 +15,26 @@
 /*
  * Cell size is viewport-driven so a board fills the space it is given. A board is
  * 11 columns wide (row-label gutter + 10 cells); each budget subtracts the page
- * padding plus whatever the board shares its row with, and the vh term keeps a
- * whole board on screen without scrolling. Narrow screens stack, so a board gets
- * the full width.
+ * padding plus whatever the board shares its row with, and the vh term keeps the
+ * board itself on screen. The default assumes one board per row, which is what
+ * phones, small tablets and the placement screen get; only wide viewports put two
+ * boards and the shot log on the same row, and there the floor is the old fixed
+ * 30px so no layout is ever worse than before.
  */
 .app {
-  --cell: clamp(18px, min(calc((100vw - 60px) / 11), calc((100vh - 360px) / 11)), 44px);
+  --cell: clamp(20px, min(calc((100vw - 60px) / 11), calc((100vh - 260px) / 11)), 44px);
 }
 
 @media (min-width: 761px) {
-  /* Playing: two boards plus the shot log share one row inside the 1400px page. */
   .app {
-    --cell: clamp(22px, min(calc((min(100vw, 1400px) - 404px) / 22), calc((100vh - 420px) / 11)), 48px);
+    --cell: clamp(30px, min(calc((min(100vw, 1400px) - 64px) / 11), calc((100vh - 300px) / 11)), 52px);
   }
+}
 
-  /* Placement: one board, so it can use the whole row. */
-  .app-placement {
-    --cell: clamp(24px, min(calc((min(100vw, 1400px) - 64px) / 11), calc((100vh - 600px) / 11)), 56px);
+@media (min-width: 1100px) {
+  /* Wide enough for both boards and the shot log side by side. */
+  .app:not(.app-placement) {
+    --cell: clamp(30px, min(calc((min(100vw, 1400px) - 404px) / 22), calc((100vh - 420px) / 11)), 48px);
   }
 }
 
